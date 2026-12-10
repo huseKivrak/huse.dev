@@ -2,24 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Apparatus, { type Event } from './apparatus'
-import { Alternatives, Entry } from './entry'
-import { analyze, isQuiet, wordAt, type Analysis } from './lib/analyze'
+import { Abbreviations, Attestation } from './attestation'
+import { Entry, Signs, Suggestions } from './entry'
+import { isQuiet, read, wordAt } from './lib/analyze'
+import { FUNCTION_WORDS, functionReading } from './lib/function-words'
 import { LEXICON } from './lib/lexicon'
-import { parseLine, roman, romanDate } from './lib/present'
+import { ordinal, parseLine, roman, romanDate } from './lib/present'
+import { suggest } from './lib/suggest'
 import Manuscript from './manuscript'
 import Specimen from './specimen'
+import { useAttested } from './use-attested'
 import styles from './coin.module.css'
 
 const STORAGE = 'coin:text'
 const KEPT_EVENTS = 64
-
-// Readings never change for a given word, so each is worked out once.
-const readings = new Map<string, Analysis | null>()
-function read(word: string): Analysis | null {
-  const key = word.toLowerCase()
-  if (!readings.has(key)) readings.set(key, analyze(key))
-  return readings.get(key) ?? null
-}
 
 // Keep the case of what was typed: "Chr" completes to "Chron", "CHR" to "CHRON".
 function matchCase(insert: string, typed: string, fromStart: boolean) {
@@ -29,12 +25,14 @@ function matchCase(insert: string, typed: string, fromStart: boolean) {
 }
 
 const hhmm = (at: number) => new Date(at).toTimeString().slice(0, 5)
+const isLetter = (ch: string | undefined) => !!ch && /[a-z]/i.test(ch)
 
 type Span = { start: number; end: number; word: string }
 
 export default function Editor() {
   const ref = useRef<HTMLTextAreaElement>(null)
   const loaded = useRef(false)
+  const attested = useAttested()
   const [text, setText] = useState('')
   // The caret, or null when there's a selection or the manuscript isn't focused.
   const [caret, setCaret] = useState<number | null>(null)
@@ -69,25 +67,34 @@ export default function Editor() {
   const kept = !live && last && text.slice(last.start, last.end) === last.word ? last : null
   const subject = live ?? kept
 
-  const analysis = useMemo(() => (subject ? read(subject.word) : null), [subject?.word])
-  const quiet = subject ? isQuiet(subject.word) : false
-  const suggesting = live && analysis && dismissed !== live.start
-  const options = suggesting ? analysis.options : []
+  const word = subject?.word ?? ''
+  const quiet = subject ? isQuiet(word) : false
+  const analysis = useMemo(() => (subject && !quiet ? read(word) : null), [word, quiet])
+  const sections = useMemo(
+    () => (subject && !quiet && dismissed !== subject.start ? suggest(word, analysis, attested) : []),
+    [word, subject?.start, quiet, analysis, attested, dismissed],
+  )
+  const options = useMemo(() => sections.flatMap((s) => s.items), [sections])
   const current = Math.min(selected, Math.max(options.length - 1, 0))
   const option = options[current] ?? null
 
-  const optionsKey = options.map((o) => o.label).join(' ')
+  const optionsKey = options.map((o) => o.kind + o.label).join(' ')
   useEffect(() => setSelected(0), [optionsKey])
   useEffect(() => {
-    if (live?.start !== dismissed) setDismissed(null)
-  }, [live?.start])
+    if (subject?.start !== dismissed) setDismissed(null)
+  }, [subject?.start])
 
   const stats = useMemo(() => {
     const words = text.match(/\p{L}+/gu) ?? []
     let morphemes = 0
-    for (const w of words) morphemes += read(w)?.pieces.filter((p) => p.morpheme).length ?? 0
-    return { words: words.length, chars: [...text].length, morphemes }
-  }, [text])
+    const coined = new Set<string>()
+    for (const w of words) {
+      const a = read(w)
+      morphemes += a?.pieces.filter((p) => p.morpheme).length ?? 0
+      if (attested && a && !a.pending && w.length > 3 && attested.tier(w) === null) coined.add(w.toLowerCase())
+    }
+    return { words: words.length, chars: [...text].length, morphemes, coined: attested ? coined.size : null }
+  }, [text, attested])
   const section = subject ? (text.slice(0, subject.start).match(/\p{L}+/gu) ?? []).length + 1 : 0
 
   const track = () => {
@@ -121,6 +128,13 @@ export default function Editor() {
   }
 
   const onChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    // Undo puts back what a suggestion replaced, selected; a caret after it
+    // keeps the word on stage with its alternatives.
+    const type = (e.nativeEvent as InputEvent).inputType
+    if (type === 'historyUndo' || type === 'historyRedo') {
+      const end = e.currentTarget.selectionEnd
+      e.currentTarget.setSelectionRange(end, end)
+    }
     const value = e.currentTarget.value
     const at = e.currentTarget.selectionStart
     const grew = value.length - text.length
@@ -146,34 +160,57 @@ export default function Editor() {
     track()
   }
 
-  const choose = (index: number) => {
+  // Replace [from, to) with `insert` through the browser's own editing, so
+  // undo works, then put the caret at `caretAfter` (default: after it).
+  const edit = (from: number, to: number, insert: string, label: string, caretAfter?: number) => {
     const el = ref.current
-    const chosen = options[index]
-    if (!el || !live || !chosen) return
-    const from = live.end - chosen.replace
-    const insert = matchCase(chosen.insert, live.word, from === live.start)
-    // Keep the letters already typed and add only what is missing, so that
-    // undo takes back just the addition and leaves the caret where it was.
-    const typed = el.value.slice(from, live.end)
-    const start = insert.toLowerCase().startsWith(typed.toLowerCase()) ? live.end : from
-    const add = insert.slice(start - from)
-    if (!add) return
+    if (!el) return
     el.focus()
-    el.setSelectionRange(start, live.end)
-    accepting.current = chosen.label
-    // execCommand keeps the browser's own undo history; setRangeText is the fallback.
-    if (!document.execCommand('insertText', false, add)) {
-      el.setRangeText(add, start, live.end, 'end')
+    el.setSelectionRange(from, to)
+    accepting.current = label
+    if (!document.execCommand('insertText', false, insert)) {
+      el.setRangeText(insert, from, to, 'end')
       accepting.current = null
-      log('accept', chosen.label, readingAt(el.value, el.selectionStart))
+      log('accept', label, readingAt(el.value, from + insert.length))
       setText(el.value)
-      track()
     }
+    if (caretAfter !== undefined) el.setSelectionRange(caretAfter, caretAfter)
+    track()
+  }
+
+  const choose = (index: number) => {
+    const s = options[index]
+    const span = subject
+    if (!s || !span) return
+    const w = span.word
+    if (s.kind === 'prefix') {
+      const upper = w.length > 1 && w === w.toUpperCase()
+      const capital = !upper && w[0] !== w[0].toLowerCase()
+      const after = span.end + s.insert.length
+      if (capital) edit(span.start, span.start + 1, s.insert[0].toUpperCase() + s.insert.slice(1) + w[0].toLowerCase(), s.label, after)
+      else edit(span.start, span.start, upper ? s.insert.toUpperCase() : s.insert, s.label, after)
+      return
+    }
+    // Keep whatever of the end is already right, and change only the rest:
+    // undo then takes back just the change.
+    const from = span.end - s.replace
+    const insert = matchCase(s.insert, w, from === span.start)
+    const typed = text.slice(from, span.end).toLowerCase()
+    let same = 0
+    while (same < typed.length && insert[same]?.toLowerCase() === typed[same]) same++
+    if (same === insert.length && same === typed.length) return
+    edit(from + same, span.end, insert.slice(same), s.label)
+  }
+
+  // A real word from the attestation column, in place of the word on stage.
+  const replace = (with_: string) => {
+    if (!subject) return
+    edit(subject.start, subject.end, matchCase(with_, subject.word, true), with_)
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!suggesting || !live) return
-    if (e.key === 'Escape') {
+    if (!live) return
+    if (e.key === 'Escape' && options.length) {
       e.preventDefault()
       setDismissed(live.start)
       return
@@ -192,7 +229,27 @@ export default function Editor() {
   const status = !subject ? 'idle' : live ? 'drafting' : 'set'
   const stamped = stamp && subject && stamp.start === subject.start && stamp.word === subject.word
   const char = caret !== null && caret > 0 ? [...text.slice(0, caret)].at(-1)! : null
-  const note = !subject ? undefined : quiet ? 'function word · passed over' : !analysis ? 'unanalysed' : undefined
+  // The letter under study: the one just typed, else the first of the word
+  // (caret at its start), else its last (the word was left behind).
+  const focus = !subject
+    ? null
+    : live && caret !== null
+      ? isLetter(text[caret - 1])
+        ? text[caret - 1]
+        : text[caret]
+      : word.at(-1)!
+  const fw = FUNCTION_WORDS.has(word.toLowerCase())
+  const note = !subject
+    ? undefined
+    : fw
+      ? undefined
+      : word.length === 1
+        ? `the ${ordinal(word.toLowerCase().charCodeAt(0) - 96)} letter`
+        : quiet
+          ? 'passed over'
+          : !analysis
+            ? 'unanalysed'
+            : undefined
 
   return (
     <main className={styles.page}>
@@ -204,6 +261,7 @@ export default function Editor() {
           <span>w. {stats.words}</span>
           <span>ch. {stats.chars}</span>
           <span>morph. {stats.morphemes}</span>
+          {stats.coined !== null && <span>neol. {stats.coined}</span>}
           <span className={styles.date}>{date}</span>
         </p>
       </header>
@@ -220,10 +278,11 @@ export default function Editor() {
 
         {subject ? (
           <Specimen
-            word={subject.word}
-            analysis={quiet ? null : analysis}
+            word={word}
+            analysis={fw ? functionReading(word) : quiet ? null : analysis}
             option={option}
             caret={live && caret !== null ? caret - live.start : null}
+            focus={isLetter(focus ?? undefined) ? focus : null}
             note={note}
           />
         ) : (
@@ -232,7 +291,7 @@ export default function Editor() {
 
         <div className={styles.reading}>
           {subject ? (
-            <Entry word={subject.word} analysis={analysis} quiet={quiet} />
+            <Entry word={word} analysis={analysis} quiet={quiet} attested={attested} />
           ) : (
             <div className={styles.entry}>
               <p className={styles.headword}>
@@ -253,11 +312,21 @@ export default function Editor() {
               <p className={styles.literal}>To devise a new word. Begin one below.</p>
             </div>
           )}
-          <Alternatives options={options} selected={current} onChoose={choose} />
+          {options.length > 0 ? (
+            <Suggestions word={word} sections={sections} selected={current} onChoose={choose} />
+          ) : (
+            <Signs />
+          )}
+          {subject && word.length > 1 ? (
+            <Attestation word={word} analysis={analysis} attested={attested} onReplace={replace} />
+          ) : (
+            <Abbreviations />
+          )}
         </div>
 
         <p className={styles.colophon}>
-          Construction readings from {LEXICON.length} morphemes; not a record of attested use.
+          Construction readings from {LEXICON.length} morphemes; attestation from SCOWL
+          {attested ? `, ${attested.size.toLocaleString('en')} words` : ''}. Not a record of usage.
         </p>
       </section>
 

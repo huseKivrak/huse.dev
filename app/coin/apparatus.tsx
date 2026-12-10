@@ -1,5 +1,6 @@
 'use client'
 
+import { letter } from './lib/letters'
 import { charName, codePoint } from './lib/present'
 import styles from './coin.module.css'
 
@@ -51,6 +52,23 @@ function Rhythm({ events }: { events: Event[] }) {
   )
 }
 
+// The letter's descent in one line: 𐤂 › Γ › C.
+function Lineage({ ch }: { ch: string }) {
+  const l = letter(ch)
+  if (!l) return null
+  return (
+    <span className={styles.lineageLine}>
+      {l.phoenician && (
+        <>
+          <span className={styles.phoenician}>{l.phoenician.glyph}</span> {l.phoenician.name} ›{' '}
+        </>
+      )}
+      {l.greek && <>{l.greek.glyph} ›{' '}</>}
+      {ch.toUpperCase()}
+    </span>
+  )
+}
+
 export default function Apparatus({ char, events }: { char: string | null; events: Event[] }) {
   const last = events.at(-1)
   return (
@@ -61,6 +79,7 @@ export default function Apparatus({ char, events }: { char: string | null; event
             <span className={styles.loupeGlyph}>{visible(char)}</span>
             <span className={styles.code}>{codePoint(char)}</span>
             <span className={styles.name}>{charName(char) || '—'}</span>
+            <Lineage ch={char} />
           </>
         ) : (
           <span className={styles.name}>no character at the caret</span>

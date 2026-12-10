@@ -20,10 +20,14 @@ export type Piece = {
 
 export type Option = {
   morpheme: Morpheme
-  kind: 'complete' | 'next'
+  // complete: finish the morpheme being typed; next: add one after a root;
+  // derive: change the ending (phage → phagy); prefix: put one in front.
+  kind: 'complete' | 'next' | 'derive' | 'prefix'
   label: string
-  insert: string // text to put at the end of the word...
+  insert: string // text to put at the end of the word (at its start, for a prefix)...
   replace: number // ...in place of this many of its last letters
+  pos?: string // part of speech of the result, when the option decides it
+  gloss?: string | null // reading of the result, when the option decides it
 }
 
 export type Analysis = {
@@ -62,7 +66,7 @@ const QUIET = new Set(
   over under into about`.split(/\s+/),
 )
 
-const MAX_OPTIONS = 6
+const MAX_OPTIONS = 8
 
 // The cheapest parse of every prefix of `w`, per phase.
 function chart(w: string): Map<Phase, State>[] {
@@ -153,6 +157,18 @@ function nextOptions(pieces: Piece[], phase: Phase): Option[] {
     })
 }
 
+// What could come after a prefix: roots, its own language's first, and
+// those that make a whole word by themselves (hyper + phobia) before stems.
+function rootOptions(pieces: Piece[]): Option[] {
+  const last = pieces.at(-1)?.morpheme
+  if (!last) return []
+  return LEXICON.filter((m) => m.role === 'root')
+    .map((m, i) => ({ m, score: (m.origin === last.origin ? 2 : 0) + (m.head ? 1 : 0) - i / 1e4 }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_OPTIONS)
+    .map(({ m }) => ({ morpheme: m, kind: 'next' as const, label: '+' + m.forms[0], insert: m.forms[0], replace: 0 }))
+}
+
 // 1 for the most productive ending, falling towards 0; 0 if not listed.
 function productivity(m: Morpheme): number {
   const rank = PRODUCTIVE.indexOf(m.forms[0])
@@ -190,10 +206,11 @@ export function analyze(input: string): Analysis | null {
 
   const done = cheapest(cells[w.length].values())
   if (done) {
-    // Only prefixes so far ("hyp"): more likely a word still being started.
+    // Only prefixes so far ("hyp"): more likely a word still being started,
+    // but a whole prefix ("hyper") can also take its root now.
     const options =
       done.phase === 'P'
-        ? completions(w, cells[0].get('P')!)
+        ? [...completions(w, cells[0].get('P')!), ...rootOptions(done.pieces)].slice(0, MAX_OPTIONS)
         : nextOptions(done.pieces, done.phase)
     const pieces = withAlts(done.pieces)
     return { word: input, pieces, pending: '', options, literal: literal(pieces), hybrid: hybrid(pieces) }
@@ -216,6 +233,14 @@ export function analyze(input: string): Analysis | null {
 function hybrid(pieces: Piece[]): boolean {
   const origins = new Set(pieces.map((p) => p.morpheme?.role !== 'suffix' && p.morpheme?.origin))
   return origins.has('grc') && origins.has('la')
+}
+
+// Readings never change for a given word, so each is worked out once.
+const readings = new Map<string, Analysis | null>()
+export function read(word: string): Analysis | null {
+  const key = word.toLowerCase()
+  if (!readings.has(key)) readings.set(key, analyze(key))
+  return readings.get(key) ?? null
 }
 
 // The run of letters around the caret.

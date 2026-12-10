@@ -13,7 +13,8 @@
 // - head: how the morpheme reads when it ends a word and governs what comes
 //   before it ("study of {}" for -logy), so "biology" glosses as "study of life".
 
-export type Origin = 'grc' | 'la' | 'ang' | 'fr'
+// non (Old Norse) and enm (Middle English) only cite the short common words.
+export type Origin = 'grc' | 'la' | 'ang' | 'fr' | 'non' | 'enm'
 export type Role = 'prefix' | 'root' | 'suffix'
 
 export type Morpheme = {
@@ -33,6 +34,8 @@ export const ORIGINS: Record<Origin, { abbr: string; name: string }> = {
   la: { abbr: 'L.', name: 'Latin' },
   ang: { abbr: 'OE.', name: 'Old English' },
   fr: { abbr: 'F.', name: 'French' },
+  non: { abbr: 'ON.', name: 'Old Norse' },
+  enm: { abbr: 'ME.', name: 'Middle English' },
 }
 
 type Row = [Role, string, string, string, string, string?]

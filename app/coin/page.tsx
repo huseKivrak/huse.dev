@@ -9,6 +9,8 @@ import '@fontsource-variable/eb-garamond/wght-italic.css'
 // The instrument readouts.
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
+// Phoenician, for the letters' ancestors.
+import '@fontsource/noto-sans-phoenician/400.css'
 import Editor from './editor'
 
 export const metadata: Metadata = {

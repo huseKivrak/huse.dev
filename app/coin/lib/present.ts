@@ -10,6 +10,21 @@ export const abbr = (origin: Origin) => ORIGINS[origin].abbr
 // The first sense of a gloss: "loving, dear" → "loving".
 export const sense = (m: Morpheme) => m.gloss.split(/[,;]/)[0].trim()
 
+// A morpheme as dictionaries cite it: hyper-, chron-, -logy.
+export function cite(m: Morpheme): string {
+  const form = m.forms[0]
+  if (m.role === 'prefix') return form + '-'
+  if (m.role === 'suffix') return '-' + form
+  return form + '-'
+}
+
+// 1st, 2nd, 3rd, 24th.
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13
+  const end = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return n + end
+}
+
 // What a word ending in this suffix is, by the suffix's main form.
 const POS: Record<string, string> = {
   logy: 'n.', graphy: 'n.', cracy: 'n.', crat: 'n.', mania: 'n.', itis: 'n.',

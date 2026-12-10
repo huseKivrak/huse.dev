@@ -52,8 +52,41 @@ Maximal attention on a minimal object: one word, one letter at a time.
 - **Rubrication.** Paper and iron-gall ink, with the source languages
   coloured as manuscripts coloured their initials: Greek lapis, Latin
   vermilion, Old English verdigris, French violet.
+- **Short words get more, not less.** Beside a word short enough to leave
+  room, a card (*Littera*) studies the letter at the caret: its Phoenician
+  ancestor, the Greek letter it became, the Latin, its sounds, how common it
+  is in English and where it falls in the word. Common words (*the*, *of*,
+  *and*) get their Old English or Old Norse etymology instead of silence, and
+  a single letter is entered as the nth letter of the alphabet.
 - Fonts are bundled (@fontsource): Noto Serif Display, EB Garamond, IBM Plex
-  Mono; all three cover polytonic Greek.
+  Mono, all three with polytonic Greek; Noto Sans Phoenician for the
+  letters' ancestors.
+
+### The reading, in three columns
+
+- **The entry.** Headword, part of speech, and a verdict: *Attested* with its
+  SCOWL size class (●●●● core … ●○○○ rare), or *✦ Neologism* if it is in no
+  list. Then the etymology, the literal reading, *Cf.* words, and for each
+  part its **counterparts** in other languages (≈: Gr. χρόνος ≈ L. *tempus*)
+  and **contraries** (↔: *hyper-* ↔ *hypo-*, *bio-* ↔ *necr-*).
+- **Alternatives**, in four kinds, each worked out in full on a second line:
+  the word it makes, parsed (chron·o·phag·y), how that reads (*the eating of
+  time*), whether it is a word already and how common, and real words with
+  the same part.
+  - *Completions*: the morpheme being typed (chronoph → phage, phile…).
+  - *Continuations*: endings after a root, roots after a prefix
+    (hyper → hyper·phobia, hyper·graph).
+  - *Derivatives*: the word's family by its ending (chronophage →
+    chronophagy, chronophagous, chronophagic; biology → biologist,
+    biological). The letters it would drop are struck through in red on the
+    specimen.
+  - *Prefixes*: real prefixed words first (possible → *im*possible,
+    patient → *out*patient), assimilated as English spells them (in- → im-
+    before p).
+- **Attestation.** Real words around the one being made: those beginning
+  with the letters typed (inflections folded in), kin built on the same
+  morphemes, neighbours one letter away, and anagrams. Click one to put it
+  in place of the word.
 
 ## Does this exist?
 
@@ -117,20 +150,21 @@ become (`chronoph` → phage, phile, phobia…). After a finished root it offers
 (-phage, -logy, -vore) reads as finished, and gets a **literal reading** from
 its template: chron·o·phage ≈ *eater of time*.
 
-Common words (*the*, *of*, *into*…) are passed over.
+Common words (*the*, *of*, *into*…) are not parsed into morphemes; they are
+looked up in a short list of Old English, Old Norse and Middle English
+etymologies (`lib/function-words.ts`).
 
 ## Morphology to handle (some done, most not)
 
 - Linking vowels: Greek -o-, Latin -i- ✓
 - Assimilation of prefixes: in- → im-/il-/ir-, ad- → ac-/af-/ap-, con- →
-  com-/col-/cor-, syn- → sym-/syl-, ex- → e-/ef-. Listed as spellings ✓;
-  not yet *applied* when you accept a prefix before a root (in + possible →
-  impossible).
-- Greek a- vs an- before vowels; hyper/hypo eliding before vowels.
-- Suffix chaining with spelling changes: -ible → -ibility, -ic → -ically,
-  -y → -ies, final -e dropping (phage + -y → phagy).
+  com-/col-/cor-, syn- → sym-/syl-, ex- → e-/ef-. Listed as spellings ✓,
+  and applied when a prefix is offered (in + possible → impossible) ✓
+- Greek a- vs an- before vowels ✓; hyper/hypo eliding before vowels.
+- Suffix chaining with spelling changes: -ible → -ibility, -ic → -ically ✓
+  for the families in `lib/derive.ts`; -y → -ies not yet.
 - Word families: from a coinage, derive its siblings (chronophage →
-  chronophagy, chronophagous, chronophagic).
+  chronophagy, chronophagous, chronophagic) ✓
 - Right-headedness of classical compounds (the last root is what the thing
   *is*), which is what makes literal readings work.
 - Stress: Greek-derived words mostly stress the antepenult
@@ -145,13 +179,19 @@ Common words (*the*, *of*, *into*…) are passed over.
   (JSON Lines; prefix, suffix and combining-form entries, with etymology
   templates naming source languages). Wiktionary is CC BY-SA, so the derived
   data needs attribution and the same license.
-- **Novelty check:** is this word already a word? A word list (e.g. SCOWL or
-  ENABLE) shipped as a compact set or Bloom filter. Then a coinage can be
-  marked as one.
+- **Real words:** 74,238 English words from
+  [SCOWL](http://wordlist.aspell.net/) by size class, with, for each
+  morpheme, real words built on it (`public/coin/attested.json`, about
+  250 KB gzipped, fetched once). This is what tells a coinage from a word,
+  orders prefixes, and fills the Attestation column. It is generated from
+  the `wordlist-english` package; after changing the lexicon, run
+  `npm run coin:attested`. SCOWL's copyright and licence notice ships beside
+  it as `public/coin/SCOWL.txt`.
 - **Real etymologies for real words** (Wiktionary again), so existing words
   show their actual history rather than a construction reading.
-- **Productivity / frequency** to order suggestions (currently a short
-  hand-ranked list, `PRODUCTIVE`).
+- **Productivity / frequency** to order suggestions: SCOWL size classes now
+  order prefixes and word lists; endings still use a short hand-ranked list,
+  `PRODUCTIVE`.
 
 ## Roadmap
 
@@ -164,8 +204,8 @@ Common words (*the*, *of*, *into*…) are passed over.
 **v1, make coining good**
 - Ledger of coinages: words in the document that aren't in a word list,
   with their literal readings, exportable as a glossary.
-- Word families and suffix chaining with spelling rules.
-- Prefix assimilation on accept.
+- Word families and suffix chaining with spelling rules ✓ (first pass).
+- Prefix assimilation on accept ✓
 - Meaning-first search: type `?fear time` and get chronophobia (reverse
   lookup over glosses).
 - Purity mode: Greek only / Latin only / Germanic only.
@@ -201,6 +241,9 @@ Common words (*the*, *of*, *into*…) are passed over.
 | `editor.tsx` | state, caret tracking, keys, keystroke log, persistence, layout |
 | `specimen.tsx` | the word as a type specimen: fit, metric lines, brackets, labels |
 | `entry.tsx` | the dictionary entry and the alternatives |
+| `attestation.tsx` | real words: beginning with the letters, kin, neighbours, anagrams |
+| `littera.tsx` | the letter card: Phoenician, Greek, Latin, sound, frequency |
+| `use-attested.ts` | loads the word list once |
 | `manuscript.tsx` | the textarea, with the current word marked beneath it |
 | `apparatus.tsx` | loupe, keystroke rhythm and log |
 | `coin.module.css` | styles |
@@ -209,4 +252,11 @@ Common words (*the*, *of*, *into*…) are passed over.
 | `lib/translit.ts` | Greek → Latin letters, pair by pair |
 | `lib/align.ts` | which source letters each English letter came from |
 | `lib/present.ts` | abbreviations, part of speech, remarks, roman numerals, character names |
+| `lib/suggest.ts` | the four kinds of alternative, each worked out in full |
+| `lib/derive.ts` | word families by ending; prefix assimilation |
+| `lib/associate.ts` | counterparts and contraries |
+| `lib/attested.ts` | the word list: lookup, inflections, neighbours, anagrams, kin |
+| `lib/letters.ts` | the alphabet's history, sounds and frequencies |
+| `lib/function-words.ts` | etymologies of the commonest words |
+| `../../scripts/coin-attested.ts` | builds `public/coin/attested.json` |
 | `lib/*.test.ts` | tests: `npm test` |

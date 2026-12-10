@@ -20,6 +20,11 @@ const SPELLINGS: Record<string, string[]> = {
   ei: ['ei', 'i', 'e'],
   ou: ['ou', 'u'],
   rh: ['rh', 'r'],
+  // Old English and Norse letters
+  þ: ['th'],
+  ð: ['th'],
+  æ: ['a', 'ae', 'e'],
+  ƿ: ['w'],
 }
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
