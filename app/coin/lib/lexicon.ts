@@ -27,11 +27,12 @@ export type Morpheme = {
   head?: string
 }
 
-export const ORIGINS: Record<Origin, { short: string; name: string }> = {
-  grc: { short: 'Gk', name: 'Ancient Greek' },
-  la: { short: 'La', name: 'Latin' },
-  ang: { short: 'OE', name: 'Old English' },
-  fr: { short: 'Fr', name: 'French' },
+// Abbreviated as historical dictionaries do: Gr., L., OE., F.
+export const ORIGINS: Record<Origin, { abbr: string; name: string }> = {
+  grc: { abbr: 'Gr.', name: 'Ancient Greek' },
+  la: { abbr: 'L.', name: 'Latin' },
+  ang: { abbr: 'OE.', name: 'Old English' },
+  fr: { abbr: 'F.', name: 'French' },
 }
 
 type Row = [Role, string, string, string, string, string?]

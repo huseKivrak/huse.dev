@@ -180,9 +180,12 @@ function withAlts(pieces: Piece[]): Piece[] {
   })
 }
 
+// Words too short or too common to be worth reading.
+export const isQuiet = (word: string) => word.length < 2 || QUIET.has(word.toLowerCase())
+
 export function analyze(input: string): Analysis | null {
   const w = input.toLowerCase()
-  if (w.length < 2 || QUIET.has(w)) return null
+  if (isQuiet(w)) return null
   const cells = chart(w)
 
   const done = cheapest(cells[w.length].values())

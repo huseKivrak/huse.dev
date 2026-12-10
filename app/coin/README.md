@@ -1,21 +1,59 @@
 # coin
 
-A quiet editor for making words. You type; when the letters under the caret
-spell a morpheme, a small card says what it is, where it comes from and what
-could come next. The point is coining words, not checking them.
+An editor for making words. You type below; the word under the caret is set
+above, enormous, as a type specimen under study: every letter numbered and
+standing on the face's own metric lines, each over the Greek or Latin letter
+it came from, bracketed into morphemes with their sources and senses. Beneath
+it the word is written up as a historical dictionary would, and the
+alternatives for what it could become are listed in order. The point is
+coining words, not checking them.
 
 ```
-It is a chronoph▌
-         ┌──────────────────────────────────────────────┐
-         │ chron            o ph…                       │
-         │ time                                         │
-         │ Gk χρόνος chronos                            │
-         │──────────────────────────────────────────────│
-         │ [phage eat ⇥]  phile loving  phobia fear  …  │
-         └──────────────────────────────────────────────┘
+ § i                                                            ● DRAFTING
+   01  02  03  04  05  06  07  08  09  10  11
+ ascender ·······································································
+ x-height - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+   c h r o n o p h ┊a g e┊                 ← typed in ink, the suggestion
+ baseline ──────────────────────────────── in outline in its language's ink
+   χ   ρ ό ν     φ  α γ εῖ
+  └───────────┘ └╌╌╌╌╌╌╌╌╌╌╌┘
+  Gr. χρόνος     Gr. φαγεῖν
+  ‘time’         ‘eat’?
+ ─────────────────────────────────────────────────────────────────────────────
+  chronoph— IN DRAFT                         ALTERNATIVES                  vi
+  [‹ Gr. χρόνος ‘time’ + -o- + ph…]          ☞ i.  phage  ‘eat’     Gr. φαγεῖν
+  Cf. chronology, synchronous                  ii. phile  ‘loving’  Gr. φίλος
+ ═════════════════════════════════════════════════════════════════════════════
+  MANUSCRIPT   It is a chronoph▌
+ ─────────────────────────────────────────────────────────────────────────────
+  (h) U+0068 LATIN SMALL LETTER H   ▁▃▁▂▁▇▁  Δ 112 ms   12:04:31.208 + h  chron·o·ph…
 ```
 
 Lives at `/coin`. Everything for it is in this folder.
+
+## Design
+
+Maximal attention on a minimal object: one word, one letter at a time.
+
+- **The specimen.** The word is set in Noto Serif Display as large as the
+  stage allows; a long word first narrows along the face's width axis and
+  only then gets smaller. Ascender, cap height, x-height, baseline and
+  descender are measured from the font and ruled across the stage.
+- **Every keystroke is an event.** Letters ink in (blur to sharp, light to
+  regular weight); an accepted suggestion inks in letter by letter; brackets
+  draw themselves; finishing a word strikes a rubber stamp with the time.
+  The apparatus at the foot shows the character at the caret under a loupe
+  with its Unicode name, the rhythm of the last keystrokes, and a
+  millisecond log of what each one did to the reading.
+- **Scholarly apparatus.** Small caps abbreviations (Gr., L., OE., F.),
+  the etymology in brackets with ‹, *Lit.* readings, *Cf.* attested words
+  from the same parts, remarks footnoted with * † ‡ §, a manicule ☞ on the
+  chosen alternative, roman numerals for sections and counts.
+- **Rubrication.** Paper and iron-gall ink, with the source languages
+  coloured as manuscripts coloured their initials: Greek lapis, Latin
+  vermilion, Old English verdigris, French violet.
+- Fonts are bundled (@fontsource): Noto Serif Display, EB Garamond, IBM Plex
+  Mono; all three cover polytonic Greek.
 
 ## Does this exist?
 
@@ -46,10 +84,11 @@ coining help, all quiet until it's useful.
 
 ## Principles
 
-- **Writing first.** One column of text, no toolbar. The card is the only UI,
-  and it appears only when the word under the caret has something to say.
-- **Ambient, not modal.** Nothing to invoke. Tab takes a suggestion; esc puts
-  the card away for that word.
+- **Writing first.** One column of manuscript, no toolbar. Everything above it
+  is a reading of the word under the caret.
+- **Ambient, not modal.** Nothing to invoke. Tab takes a suggestion (and
+  only adds the missing letters, so undo takes back just those); alt-↑↓
+  chooses; esc puts the suggestions away for that word.
 - **Honest.** Show ambiguity (*ped*: Greek child or Latin foot), mark hybrids,
   and say "literally" rather than pretend a composed gloss is a definition.
   A parse is a *construction reading*, not an etymology: *theory* parses as
@@ -72,13 +111,13 @@ morphemes. It's a cheapest-path search over the letters (`lib/analyze.ts`):
   Latin *-i-*).
 
 If the whole word doesn't parse, the longest parsable start is kept and the
-rest is a morpheme **still being typed**, so the card offers what it could
+rest is a morpheme **still being typed**, so the editor offers what it could
 become (`chronoph` → phage, phile, phobia…). After a finished root it offers
 **endings** (`chron` → +ology, +ophobia…). A word that ends in a "head"
 (-phage, -logy, -vore) reads as finished, and gets a **literal reading** from
 its template: chron·o·phage ≈ *eater of time*.
 
-Common words (*the*, *of*, *into*…) never show a card.
+Common words (*the*, *of*, *into*…) are passed over.
 
 ## Morphology to handle (some done, most not)
 
@@ -117,7 +156,8 @@ Common words (*the*, *of*, *into*…) never show a card.
 ## Roadmap
 
 **v0, this scaffold**
-- Editor at `/coin`: textarea, caret-anchored card, localStorage.
+- Editor at `/coin`: manuscript, specimen stage, dictionary entry,
+  alternatives, keystroke apparatus, localStorage.
 - Engine with tests (`npm test`): parsing, linking vowels, completions,
   endings, literal readings, hybrids, homographs, Greek transliteration.
 
@@ -129,13 +169,13 @@ Common words (*the*, *of*, *into*…) never show a card.
 - Meaning-first search: type `?fear time` and get chronophobia (reverse
   lookup over glosses).
 - Purity mode: Greek only / Latin only / Germanic only.
-- Unknown pieces shown as `?` (un·**happy**?) instead of no card.
+- Unknown pieces shown as `?` (un·**happy**?) instead of "unanalysed".
 
 **v2, the editor itself**
 - Move from textarea to CodeMirror 6 for inline decorations: faint morpheme
   boundaries, coinages underlined, gloss on hover anywhere.
 - Multiple documents, Markdown export.
-- Mobile: the card as a strip above the keyboard.
+- Mobile: the alternatives as a strip above the keyboard.
 
 **Later**
 - Deeper roots: PIE (*ped-*, *dʰeh₁-*) to show that *foot* and *pedestrian*
@@ -148,7 +188,7 @@ Common words (*the*, *of*, *into*…) never show a card.
 
 - Who is it for: writers naming things (fiction, products), word lovers, or
   students? It changes how much etymology to show by default.
-- Keys: Tab / alt-↑↓ / esc is IDE-like. Is the card too eager for prose?
+- Keys: Tab / alt-↑↓ / esc is IDE-like. Are the suggestions too eager for prose?
   A setting for "only show when I pause" might be kinder.
 - Name: *coin* is a placeholder.
 - Keep it on huse.dev, or give it its own home once it grows?
@@ -158,11 +198,15 @@ Common words (*the*, *of*, *into*…) never show a card.
 | File | What |
 | --- | --- |
 | `page.tsx` | the route |
-| `editor.tsx` | textarea, caret tracking, keys, persistence |
-| `gloss.tsx` | the card |
-| `caret.ts` | where a character of a textarea is drawn |
+| `editor.tsx` | state, caret tracking, keys, keystroke log, persistence, layout |
+| `specimen.tsx` | the word as a type specimen: fit, metric lines, brackets, labels |
+| `entry.tsx` | the dictionary entry and the alternatives |
+| `manuscript.tsx` | the textarea, with the current word marked beneath it |
+| `apparatus.tsx` | loupe, keystroke rhythm and log |
 | `coin.module.css` | styles |
 | `lib/lexicon.ts` | the morphemes |
 | `lib/analyze.ts` | parsing, completions, endings, readings |
-| `lib/translit.ts` | Greek → Latin letters |
-| `lib/analyze.test.ts` | tests: `npm test` |
+| `lib/translit.ts` | Greek → Latin letters, pair by pair |
+| `lib/align.ts` | which source letters each English letter came from |
+| `lib/present.ts` | abbreviations, part of speech, remarks, roman numerals, character names |
+| `lib/*.test.ts` | tests: `npm test` |

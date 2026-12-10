@@ -1,6 +1,11 @@
 // Ancient Greek → Latin letters, in the Latinized style English spelling
 // follows (κ → c, χ → ch, υ → y, αι → ae), so χρόνος reads "chronos" and
 // ψυχή reads "psychē": the spelling you will recognize inside English words.
+//
+// Works letter by letter, so the editor can also show which Greek letter
+// each English letter came from (see align.ts).
+
+export type Pair = { src: string; out: string }
 
 const LETTERS: Record<string, string> = {
   α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'ē', θ: 'th', ι: 'i',
@@ -14,32 +19,44 @@ const PAIRS: Record<string, string> = {
   γγ: 'ng', γκ: 'nc', γχ: 'nch', γξ: 'nx',
 }
 
-const VOWELS = 'αεηιουω'
-const ROUGH = '̔' // the rough breathing: an h before the word
+const ROUGH = '\u0314' // combining rough breathing
+const DASIA = '\u1ffe' // the rough breathing as a mark of its own: ῾
 
-function word(greek: string): string {
-  let letters = ''
-  let rough = false
-  for (const ch of greek.normalize('NFD').toLowerCase()) {
-    // A rough breathing on the opening vowels (or on ρ) sounds an h.
-    if (ch === ROUGH && ![...letters].some((l) => !VOWELS.includes(l))) rough = true
-    if (/\p{M}/u.test(ch)) continue // accents, breathings, iota subscript
-    letters += ch
+const base = (unit: string) => unit.normalize('NFD')[0].toLowerCase()
+const rough = (unit: string) => unit.normalize('NFD').includes(ROUGH)
+// The letter without its rough breathing, once the breathing has a pair of its own.
+const smooth = (unit: string) => unit.normalize('NFD').replace(ROUGH, '').normalize('NFC')
+
+// One Greek word as letter-sized pairs: χρόνος → χ:ch ρ:r ό:o ν:n ο:o ς:s.
+// A rough breathing becomes a pair of its own, ῾:h, so ὑπέρ → ῾:h υ:y π:p…
+export function greekPairs(word: string): Pair[] {
+  const units: string[] = []
+  for (const ch of word.normalize('NFC')) {
+    if (/\p{M}/u.test(ch) && units.length) units[units.length - 1] += ch
+    else if (/\p{Script=Greek}/u.test(ch)) units.push(ch)
   }
-  let out = ''
-  for (let i = 0; i < letters.length; i++) {
-    const pair = PAIRS[letters.slice(i, i + 2)]
-    if (pair) {
-      out += pair
-      i++
-    } else {
-      out += LETTERS[letters[i]] ?? letters[i]
+  const pairs: Pair[] = []
+  for (let i = 0; i < units.length; i++) {
+    const next = units[i + 1]
+    const two = next ? PAIRS[base(units[i]) + base(next)] : undefined
+    let src = two ? units[i] + next : units[i]
+    let out = two ?? LETTERS[base(units[i])] ?? base(units[i])
+    if (i === 0 && base(units[i]) === 'ρ') {
+      out = 'rh' // initial ρ is always ῥ
+    } else if (rough(src)) {
+      pairs.push({ src: DASIA, out: 'h' })
+      src = smooth(src)
     }
+    pairs.push({ src, out })
+    if (two) i++
   }
-  if (out.startsWith('r')) return 'rh' + out.slice(1) // initial ρ is always ῥ
-  return rough ? 'h' + out : out
+  return pairs
 }
 
 export function translit(greek: string): string {
-  return greek.replace(/\p{Script=Greek}[\p{Script=Greek}\p{M}]*/gu, word)
+  return greek.replace(/\p{Script=Greek}[\p{Script=Greek}\p{M}]*/gu, (word) =>
+    greekPairs(word)
+      .map((p) => p.out)
+      .join(''),
+  )
 }
