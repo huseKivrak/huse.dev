@@ -95,14 +95,19 @@ export function derivations(word: string, pieces: Piece[]): Derivation[] {
   for (const [from, rules] of FAMILIES) {
     const span = ends.get(from)
     if (span === undefined || w.length - from.length < 2) continue
-    const before = pieces.slice(0, pieces.length - span).flatMap((p) => (p.morpheme ? [sense(p.morpheme)] : []))
+    // Roots fill the template (eater of flesh); prefixes go in front of
+    // the whole, as the prefixed suggestions read (over + eater of flesh).
+    const parts = pieces.slice(0, pieces.length - span).flatMap((p) => (p.morpheme ? [p.morpheme] : []))
+    const before = parts.filter((m) => m.role !== 'prefix').map(sense)
+    const prefixes = parts.filter((m) => m.role === 'prefix').map(sense)
     const fill = (g: string) => {
       if (g.includes('{}') && before.length === 0) return null
-      return g
+      const filled = g
         .replace('{}', before.join(' '))
         .replace('{w}', w)
         .replace('{ing}', ing(w))
         .replace('{s}', third(w))
+      return g.includes('{}') && prefixes.length ? `${prefixes.join(' + ')} + ${filled}` : filled
     }
     return rules
       .filter(([to]) => !w.endsWith(to))

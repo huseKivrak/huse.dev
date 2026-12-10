@@ -103,7 +103,9 @@ export const FUNCTION_WORDS = new Map<string, FunctionWord>(
 export function functionReading(word: string): Analysis | null {
   const fw = FUNCTION_WORDS.get(word.toLowerCase())
   if (!fw) return null
-  const quoted = fw.note.match(/^‘(.+)’$/)
+  // The sense: the whole note when it is one, else the last sense quoted
+  // in it (the: a late form of se ‘that’).
+  const quoted = fw.note.match(/^‘(.+)’$/) ?? [...fw.note.matchAll(/‘([^’]+)’/g)].at(-1) ?? null
   const m: Morpheme = {
     id: `fw:${word.toLowerCase()}`,
     origin: ORIGIN[fw.lang],

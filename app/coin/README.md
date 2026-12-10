@@ -1,92 +1,58 @@
 # coin
 
 An editor for making words. You type below; the word under the caret is set
-above, enormous, as a type specimen under study: every letter numbered and
-standing on the face's own metric lines, each over the Greek or Latin letter
-it came from, bracketed into morphemes with their sources and senses. Beneath
-it the word is written up as a historical dictionary would, and the
-alternatives for what it could become are listed in order. The point is
-coining words, not checking them.
+above, large, on paper. Under each part of it, a hairline in the colour of
+its language, the word it came from and what that meant. Under that, one line
+for what the whole word means, and a row of what it could become. The point
+is coining words, not checking them.
 
 ```
- § i                                                            ● DRAFTING
-   01  02  03  04  05  06  07  08  09  10  11
- ascender ·······································································
- x-height - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-   c h r o n o p h ┊a g e┊                 ← typed in ink, the suggestion
- baseline ──────────────────────────────── in outline in its language's ink
-   χ   ρ ό ν     φ  α γ εῖ
-  └───────────┘ └╌╌╌╌╌╌╌╌╌╌╌┘
-  Gr. χρόνος     Gr. φαγεῖν
-  ‘time’         ‘eat’?
- ─────────────────────────────────────────────────────────────────────────────
-  chronoph— IN DRAFT                         ALTERNATIVES                  vi
-  [‹ Gr. χρόνος ‘time’ + -o- + ph…]          ☞ i.  phage  ‘eat’     Gr. φαγεῖν
-  Cf. chronology, synchronous                  ii. phile  ‘loving’  Gr. φίλος
- ═════════════════════════════════════════════════════════════════════════════
-  MANUSCRIPT   It is a chronoph▌
- ─────────────────────────────────────────────────────────────────────────────
-  (h) U+0068 LATIN SMALL LETTER H   ▁▃▁▂▁▇▁  Δ 112 ms   12:04:31.208 + h  chron·o·ph…
+   chronoph age                  ← typed in ink; the choice in pale ink
+   ────────  ╌╌╌╌╌╌╌╌
+   χρόνος    φαγεῖν
+   time      eat
+
+   eater of time  • new
+
+   phage   phile    phobia   phot    phone   phyte
+   eat     loving   fear     light   sound   plant
+   ─────
+ ──────────────────────────────────────────────────────────────
+   it is a chronoph▌
 ```
 
 Lives at `/coin`. Everything for it is in this folder.
 
 ## Design
 
-Maximal attention on a minimal object: one word, one letter at a time.
+One word, on paper, and nothing else until it's asked for.
 
-- **The specimen.** The word is set in Noto Serif Display as large as the
-  stage allows; a long word first narrows along the face's width axis and
-  only then gets smaller. Ascender, cap height, x-height, baseline and
-  descender are measured from the font and ruled across the stage.
-- **Every keystroke is an event.** Letters ink in (blur to sharp, light to
-  regular weight); an accepted suggestion inks in letter by letter; brackets
-  draw themselves; finishing a word strikes a rubber stamp with the time.
-  The apparatus at the foot shows the character at the caret under a loupe
-  with its Unicode name, the rhythm of the last keystrokes, and a
-  millisecond log of what each one did to the reading.
-- **Scholarly apparatus.** Small caps abbreviations (Gr., L., OE., F.),
-  the etymology in brackets with ‹, *Lit.* readings, *Cf.* attested words
-  from the same parts, remarks footnoted with * † ‡ §, a manicule ☞ on the
-  chosen alternative, roman numerals for sections and counts.
-- **Rubrication.** Paper and iron-gall ink, with the source languages
-  coloured as manuscripts coloured their initials: Greek lapis, Latin
-  vermilion, Old English verdigris, French violet.
-- **Short words get more, not less.** Beside a word short enough to leave
-  room, a card (*Littera*) studies the letter at the caret: its Phoenician
-  ancestor, the Greek letter it became, the Latin, its sounds, how common it
-  is in English and where it falls in the word. Common words (*the*, *of*,
-  *and*) get their Old English or Old Norse etymology instead of silence, and
-  a single letter is entered as the nth letter of the alphabet.
-- Fonts are bundled (@fontsource): Noto Serif Display, EB Garamond, IBM Plex
-  Mono, all three with polytonic Greek; Noto Sans Phoenician for the
-  letters' ancestors.
-
-### The reading, in three columns
-
-- **The entry.** Headword, part of speech, and a verdict: *Attested* with its
-  SCOWL size class (●●●● core … ●○○○ rare), or *✦ Neologism* if it is in no
-  list. Then the etymology, the literal reading, *Cf.* words, and for each
-  part its **counterparts** in other languages (≈: Gr. χρόνος ≈ L. *tempus*)
-  and **contraries** (↔: *hyper-* ↔ *hypo-*, *bio-* ↔ *necr-*).
-- **Alternatives**, in four kinds, each worked out in full on a second line:
-  the word it makes, parsed (chron·o·phag·y), how that reads (*the eating of
-  time*), whether it is a word already and how common, and real words with
-  the same part.
-  - *Completions*: the morpheme being typed (chronoph → phage, phile…).
-  - *Continuations*: endings after a root, roots after a prefix
-    (hyper → hyper·phobia, hyper·graph).
-  - *Derivatives*: the word's family by its ending (chronophage →
-    chronophagy, chronophagous, chronophagic; biology → biologist,
-    biological). The letters it would drop are struck through in red on the
-    specimen.
-  - *Prefixes*: real prefixed words first (possible → *im*possible,
-    patient → *out*patient), assimilated as English spells them (in- → im-
-    before p).
-- **Attestation.** Real words around the one being made: those beginning
-  with the letters typed (inflections folded in), kin built on the same
-  morphemes, neighbours one letter away, and anagrams. Click one to put it
-  in place of the word.
+- **The word.** Set in Noto Serif Display as large as the stage allows; a
+  long word first narrows along the face's width axis and only then gets
+  smaller, and the change is eased rather than jumped.
+- **Its parts.** A hairline under each morpheme in its language's ink
+  (Greek lapis, Latin vermilion, Old English verdigris, French violet), with
+  the source word and a two- or three-word sense. Tap a part for a slip of
+  paper with the rest: the language, the full gloss, its counterparts in
+  other languages (≈), its contrary (↔) and real words built on it.
+- **One line of meaning.** The literal reading of the word, or of the
+  choice in view, and a red dot marked *new* when it is in no word list.
+- **Up to six choices**, of four kinds: completions of the morpheme being
+  typed (chronoph → phage), endings after a root or roots after a prefix
+  (hyper → hyperphobia), the word's family by its ending (biology →
+  biologist) and prefixes (possible → impossible). The one in view is shown
+  in pale ink on the word itself; letters it would drop are struck through.
+- **Realism over interface.** Paper grain and a lamp's falloff, letters that
+  settle as ink does, a caret that rests before it blinks, an underline that
+  slides to the choice in view. No header, no toolbar, no labels.
+- **Short words still get something.** Common words (*the*, *of*, *and*)
+  show their Old English or Old Norse source; a single letter shows its
+  Phoenician and Greek ancestors and the name of the Phoenician letter.
+- **Phones.** Always lower case; no spellcheck, autocorrect, autocapitalise
+  or predictive text to flag a new word as an error; focused on arrival;
+  laid out above the keyboard while it is up.
+- Fonts are bundled (@fontsource): Noto Serif Display and EB Garamond, both
+  with polytonic Greek; Noto Sans Phoenician for the letters' ancestors.
 
 ## Does this exist?
 
@@ -117,11 +83,12 @@ coining help, all quiet until it's useful.
 
 ## Principles
 
-- **Writing first.** One column of manuscript, no toolbar. Everything above it
-  is a reading of the word under the caret.
-- **Ambient, not modal.** Nothing to invoke. Tab takes a suggestion (and
-  only adds the missing letters, so undo takes back just those); alt-↑↓
-  chooses; esc puts the suggestions away for that word.
+- **Writing first.** One column of text, no toolbar. Everything above it is a
+  reading of the word under the caret.
+- **Ambient, not modal.** Nothing to invoke. Tab (or a tap) takes a choice,
+  and only adds the missing letters, so undo takes back just those; alt and
+  an arrow moves between choices, as does pointing at one; esc puts them
+  away until the word changes.
 - **Honest.** Show ambiguity (*ped*: Greek child or Latin foot), mark hybrids,
   and say "literally" rather than pretend a composed gloss is a definition.
   A parse is a *construction reading*, not an etymology: *theory* parses as
@@ -183,7 +150,7 @@ etymologies (`lib/function-words.ts`).
   [SCOWL](http://wordlist.aspell.net/) by size class, with, for each
   morpheme, real words built on it (`public/coin/attested.json`, about
   250 KB gzipped, fetched once). This is what tells a coinage from a word,
-  orders prefixes, and fills the Attestation column. It is generated from
+  orders prefixes, and lists kin on a part's card. It is generated from
   the `wordlist-english` package; after changing the lexicon, run
   `npm run coin:attested`. SCOWL's copyright and licence notice ships beside
   it as `public/coin/SCOWL.txt`.
@@ -196,8 +163,8 @@ etymologies (`lib/function-words.ts`).
 ## Roadmap
 
 **v0, this scaffold**
-- Editor at `/coin`: manuscript, specimen stage, dictionary entry,
-  alternatives, keystroke apparatus, localStorage.
+- Editor at `/coin`: the text, the word and its parts, one line of meaning,
+  up to six choices, a card per part on demand, localStorage.
 - Engine with tests (`npm test`): parsing, linking vowels, completions,
   endings, literal readings, hybrids, homographs, Greek transliteration.
 
@@ -215,7 +182,7 @@ etymologies (`lib/function-words.ts`).
 - Move from textarea to CodeMirror 6 for inline decorations: faint morpheme
   boundaries, coinages underlined, gloss on hover anywhere.
 - Multiple documents, Markdown export.
-- Mobile: the alternatives as a strip above the keyboard.
+- Mobile: the choices as a strip above the keyboard ✓
 
 **Later**
 - Deeper roots: PIE (*ped-*, *dʰeh₁-*) to show that *foot* and *pedestrian*
@@ -228,7 +195,7 @@ etymologies (`lib/function-words.ts`).
 
 - Who is it for: writers naming things (fiction, products), word lovers, or
   students? It changes how much etymology to show by default.
-- Keys: Tab / alt-↑↓ / esc is IDE-like. Are the suggestions too eager for prose?
+- Keys: Tab / alt-arrows / esc is IDE-like. Are the choices too eager for prose?
   A setting for "only show when I pause" might be kinder.
 - Name: *coin* is a placeholder.
 - Keep it on huse.dev, or give it its own home once it grows?
@@ -238,25 +205,21 @@ etymologies (`lib/function-words.ts`).
 | File | What |
 | --- | --- |
 | `page.tsx` | the route |
-| `editor.tsx` | state, caret tracking, keys, keystroke log, persistence, layout |
-| `specimen.tsx` | the word as a type specimen: fit, metric lines, brackets, labels |
-| `entry.tsx` | the dictionary entry and the alternatives |
-| `attestation.tsx` | real words: beginning with the letters, kin, neighbours, anagrams |
-| `littera.tsx` | the letter card: Phoenician, Greek, Latin, sound, frequency |
-| `use-attested.ts` | loads the word list once |
+| `editor.tsx` | state, caret, keys, focus, lower case, persistence, phone keyboard |
+| `word.tsx` | the word: fit, parts, the choice in view, the card for a part |
+| `choices.tsx` | the row of choices |
 | `manuscript.tsx` | the textarea, with the current word marked beneath it |
-| `apparatus.tsx` | loupe, keystroke rhythm and log |
+| `use-attested.ts` | loads the word list once |
 | `coin.module.css` | styles |
 | `lib/lexicon.ts` | the morphemes |
 | `lib/analyze.ts` | parsing, completions, endings, readings |
-| `lib/translit.ts` | Greek → Latin letters, pair by pair |
-| `lib/align.ts` | which source letters each English letter came from |
-| `lib/present.ts` | abbreviations, part of speech, remarks, roman numerals, character names |
-| `lib/suggest.ts` | the four kinds of alternative, each worked out in full |
+| `lib/suggest.ts` | the four kinds of choice, each worked out in full |
 | `lib/derive.ts` | word families by ending; prefix assimilation |
 | `lib/associate.ts` | counterparts and contraries |
 | `lib/attested.ts` | the word list: lookup, inflections, neighbours, anagrams, kin |
-| `lib/letters.ts` | the alphabet's history, sounds and frequencies |
 | `lib/function-words.ts` | etymologies of the commonest words |
+| `lib/letters.ts` | the alphabet's history |
+| `lib/present.ts` | short senses, abbreviations, part of speech |
+| `lib/translit.ts`, `lib/align.ts` | Greek → Latin letters, and which source letters each English letter came from (tested, not shown at present) |
 | `../../scripts/coin-attested.ts` | builds `public/coin/attested.json` |
 | `lib/*.test.ts` | tests: `npm test` |
