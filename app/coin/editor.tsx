@@ -17,12 +17,9 @@ import styles from './coin.module.css'
 const STORAGE = 'coin:text'
 const KEPT_EVENTS = 64
 
-// Keep the case of what was typed: "Chr" completes to "Chron", "CHR" to "CHRON".
-function matchCase(insert: string, typed: string, fromStart: boolean) {
-  if (typed.length > 1 && typed === typed.toUpperCase()) return insert.toUpperCase()
-  if (fromStart && typed[0] !== typed[0].toLowerCase()) return insert[0].toUpperCase() + insert.slice(1)
-  return insert
-}
+// Things that take focus or clicks of their own; anywhere else, a click
+// leaves the caret in the manuscript.
+const OWN_FOCUS = 'input, select, a[href], [contenteditable]'
 
 const hhmm = (at: number) => new Date(at).toTimeString().slice(0, 5)
 const isLetter = (ch: string | undefined) => !!ch && /[a-z]/i.test(ch)
@@ -31,7 +28,10 @@ type Span = { start: number; end: number; word: string }
 
 export default function Editor() {
   const ref = useRef<HTMLTextAreaElement>(null)
+  const page = useRef<HTMLElement>(null)
   const loaded = useRef(false)
+  // Where to put the caret once the saved text is in: at its end.
+  const restore = useRef<number | null>(null)
   const attested = useAttested()
   const [text, setText] = useState('')
   // The caret, or null when there's a selection or the manuscript isn't focused.
@@ -48,11 +48,115 @@ export default function Editor() {
   const lastKey = useRef<number | null>(null)
   const eventId = useRef(0)
 
-  // The text lives in this browser only, saved as you type.
+  // The text lives in this browser only, saved as you type. All of it in
+  // lower case: a word in the making is not yet a name or a sentence.
   useEffect(() => {
-    setText(localStorage.getItem(STORAGE) ?? '')
+    const saved = (localStorage.getItem(STORAGE) ?? '').toLowerCase()
+    restore.current = saved.length
+    setText(saved)
     setDate(romanDate(new Date()))
     loaded.current = true
+  }, [])
+
+  // Ready to type on arrival: focused, the caret after the last word.
+  useEffect(() => {
+    const el = ref.current
+    // (Wait for the render that puts the saved text in.)
+    if (restore.current === null || !el || el.value.length !== restore.current) return
+    const end = restore.current
+    restore.current = null
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(end, end)
+    el.scrollTop = el.scrollHeight
+  }, [text])
+
+  // Lower case as it goes in, through the browser's own editing so undo
+  // still works: Shift, Caps Lock, a capitalizing keyboard, a paste.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const lower = (e: InputEvent) => {
+      if (e.isComposing || (e.inputType !== 'insertText' && e.inputType !== 'insertFromPaste')) return
+      const data = e.data ?? e.dataTransfer?.getData('text/plain') ?? null
+      if (!data || data === data.toLowerCase()) return
+      e.preventDefault()
+      if (!document.execCommand('insertText', false, data.toLowerCase())) {
+        el.setRangeText(data.toLowerCase(), el.selectionStart, el.selectionEnd, 'end')
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+    }
+    // What an input method composed can't be changed until it's done.
+    const composed = () => {
+      if (el.value === el.value.toLowerCase()) return
+      const [from, to] = [el.selectionStart, el.selectionEnd]
+      el.value = el.value.toLowerCase()
+      el.setSelectionRange(from, to)
+      setText(el.value)
+    }
+    el.addEventListener('beforeinput', lower)
+    el.addEventListener('compositionend', composed)
+    return () => {
+      el.removeEventListener('beforeinput', lower)
+      el.removeEventListener('compositionend', composed)
+    }
+  }, [])
+
+  // The manuscript keeps the focus. A click anywhere else on the page leaves
+  // the caret where it was (desktop), a tap brings the keyboard back
+  // (phone), and typing with nothing focused types into it.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const away = (t: EventTarget | null) => t !== el && !(t instanceof Element && t.closest(OWN_FOCUS))
+    const hold = (e: MouseEvent) => {
+      if (e.button === 0 && away(e.target)) e.preventDefault()
+    }
+    const tap = (e: MouseEvent) => {
+      if (document.activeElement !== el && away(e.target) && !getSelection()?.toString()) el.focus({ preventScroll: true })
+    }
+    const key = (e: KeyboardEvent) => {
+      if (document.activeElement === el || e.metaKey || e.ctrlKey || e.altKey) return
+      if (document.activeElement instanceof Element && document.activeElement.closest(OWN_FOCUS)) return
+      if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') el.focus({ preventScroll: true })
+    }
+    document.addEventListener('mousedown', hold)
+    document.addEventListener('click', tap)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('mousedown', hold)
+      document.removeEventListener('click', tap)
+      document.removeEventListener('keydown', key)
+    }
+  }, [])
+
+  // A phone keyboard covers half the screen. While it is up, the page is
+  // fitted to what remains, so the word stays in view above it.
+  useEffect(() => {
+    const vv = window.visualViewport
+    const el = page.current
+    if (!vv || !el) return
+    let tallest = window.innerHeight
+    let wide = window.innerWidth
+    const fit = () => {
+      if (window.innerWidth !== wide) [wide, tallest] = [window.innerWidth, window.innerHeight]
+      tallest = Math.max(tallest, window.innerHeight)
+      const up = Math.abs(vv.scale - 1) < 0.01 && tallest - vv.height > 150
+      el.toggleAttribute('data-keyboard', up)
+      if (up) {
+        el.style.setProperty('--vvh', `${Math.round(vv.height)}px`)
+        el.style.setProperty('--vvtop', `${Math.round(vv.offsetTop)}px`)
+      } else {
+        el.style.removeProperty('--vvh')
+        el.style.removeProperty('--vvtop')
+      }
+    }
+    fit()
+    vv.addEventListener('resize', fit)
+    vv.addEventListener('scroll', fit)
+    return () => {
+      vv.removeEventListener('resize', fit)
+      vv.removeEventListener('scroll', fit)
+    }
   }, [])
   useEffect(() => {
     if (!loaded.current) return
@@ -135,6 +239,14 @@ export default function Editor() {
       const end = e.currentTarget.selectionEnd
       e.currentTarget.setSelectionRange(end, end)
     }
+    // Anything upper case that got past beforeinput (a drop, an
+    // autocorrection): lowered here, at the cost of that step's undo.
+    const el = e.currentTarget
+    if (!(e.nativeEvent as InputEvent).isComposing && el.value !== el.value.toLowerCase()) {
+      const [from, to] = [el.selectionStart, el.selectionEnd]
+      el.value = el.value.toLowerCase()
+      el.setSelectionRange(from, to)
+    }
     const value = e.currentTarget.value
     const at = e.currentTarget.selectionStart
     const grew = value.length - text.length
@@ -182,22 +294,17 @@ export default function Editor() {
     const s = options[index]
     const span = subject
     if (!s || !span) return
-    const w = span.word
     if (s.kind === 'prefix') {
-      const upper = w.length > 1 && w === w.toUpperCase()
-      const capital = !upper && w[0] !== w[0].toLowerCase()
-      const after = span.end + s.insert.length
-      if (capital) edit(span.start, span.start + 1, s.insert[0].toUpperCase() + s.insert.slice(1) + w[0].toLowerCase(), s.label, after)
-      else edit(span.start, span.start, upper ? s.insert.toUpperCase() : s.insert, s.label, after)
+      edit(span.start, span.start, s.insert, s.label, span.end + s.insert.length)
       return
     }
     // Keep whatever of the end is already right, and change only the rest:
     // undo then takes back just the change.
     const from = span.end - s.replace
-    const insert = matchCase(s.insert, w, from === span.start)
-    const typed = text.slice(from, span.end).toLowerCase()
+    const insert = s.insert
+    const typed = text.slice(from, span.end)
     let same = 0
-    while (same < typed.length && insert[same]?.toLowerCase() === typed[same]) same++
+    while (same < typed.length && insert[same] === typed[same]) same++
     if (same === insert.length && same === typed.length) return
     edit(from + same, span.end, insert.slice(same), s.label)
   }
@@ -205,7 +312,7 @@ export default function Editor() {
   // A real word from the attestation column, in place of the word on stage.
   const replace = (with_: string) => {
     if (!subject) return
-    edit(subject.start, subject.end, matchCase(with_, subject.word, true), with_)
+    edit(subject.start, subject.end, with_, with_)
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -252,7 +359,7 @@ export default function Editor() {
             : undefined
 
   return (
-    <main className={styles.page}>
+    <main ref={page} className={styles.page}>
       <header className={styles.head}>
         <p className={styles.title}>
           <b>Coin</b> <i>a lexicon in the making</i>
@@ -338,7 +445,7 @@ export default function Editor() {
         onKeyDown={onKeyDown}
         onFocus={track}
         onBlur={() => setCaret(null)}
-        placeholder="Begin a word."
+        placeholder="begin a word."
         aria-label="Manuscript"
         autoFocus
       />

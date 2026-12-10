@@ -36,8 +36,17 @@ export default function Manuscript({ value, mark, onScroll, ...rest }: Props) {
           if (under.current) under.current.scrollTop = e.currentTarget.scrollTop
           onScroll?.(e)
         }}
-        // The point is words that aren't in the dictionary yet.
+        // The point is words that aren't in the dictionary yet: no red
+        // underlines, no autocorrect undoing a coinage, no capital at the
+        // start, no predictions, and no grammar checker on top.
         spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="none"
+        autoComplete="off"
+        inputMode="text"
+        enterKeyHint="enter"
+        translate="no"
+        {...{ writingsuggestions: 'false', 'data-gramm': 'false', 'data-gramm_editor': 'false', 'data-enable-grammarly': 'false' }}
       />
     </section>
   )
